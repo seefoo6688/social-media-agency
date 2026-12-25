@@ -1,0 +1,5 @@
+whisper-blas-bin-x64.zip	True	sha ok	98a4691eb23a3a2afe91b0773bea5b2b4bcd5e7432a49e588724e84268711f11	https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-blas-bin-x64.zip
+BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx	True	no published sha	5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333	https://github.com/ZhengPeng7/BiRefNet/releases/download/v1/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx
+realesrgan-ncnn-vulkan-20220424-windows.zip	True	no published sha	abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d	https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip
+deep-filter-0.5.6-x86_64-pc-windows-msvc.exe	True	no published sha	75e11fa16445f560cb6b021521ddb89e89270d13b83089705d98776f58fd7915	https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/deep-filter-0.5.6-x86_64-pc-windows-msvc.exe
+scrcpy-win64-v5.2.zip	True	sha ok	f5f70ed1f7fa09577f1b6d79743623bfd52f325c5e4d3c37eec6771d8234e0fa	https://github.com/Genymobile/scrcpy/releases/download/v5.2/scrcpy-win64-v5.2.zip

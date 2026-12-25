@@ -1,0 +1,1 @@
+const SHEET=[{label:'مخطوطة بغداد',sub:'ورق قديم، حبر أسود، ألوان مخطوطات',look:{vibe:'mini',font:'ruqaa'}},{label:'ليل وذهب',sub:'فخم وهادئ، خطوط ذهب على كحلي',look:{vibe:'night',font:'amiri'}},{label:'ورق مقصوص',sub:'طبقات ورق وظلال، دافئ وحميم',look:{vibe:'cut',font:'lal'}},{label:'حديث سادة',sub:'ألوان صافية بلا خطوط، سريع وشبابي',look:{vibe:'flat',font:'plex'}}];

@@ -1,0 +1,19 @@
+<body style="margin:0;background:#000"><canvas id=c></canvas><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170/examples/jsm/"}}</script><script>window.D=__D__</script>
+<script type=module>
+import * as T from 'three'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const g=new T.WebGLRenderer({canvas:document.querySelector('#c'),antialias:true,preserveDrawingBuffer:true});g.setSize(1080,1920);g.shadowMap.enabled=true;g.shadowMap.type=T.PCFSoftShadowMap;g.toneMapping=T.ACESFilmicToneMapping;g.toneMappingExposure=1.05;
+const s=new T.Scene();s.background=new T.Color('#1c0d08');s.fog=new T.Fog('#1c0d08',12,20);s.environment=new T.PMREMGenerator(g).fromScene(new RoomEnvironment(),.02).texture;s.environmentIntensity=.75;
+const K=3/D.h,o=new T.Group();s.add(o);
+const tex=async(u,srgb,w)=>{const t=await new T.TextureLoader().loadAsync(u);if(srgb)t.colorSpace=T.SRGBColorSpace;if(w)t.wrapS=T.RepeatWrapping;t.anisotropy=16;return t};
+const M=async(u,w)=>new T.MeshPhysicalMaterial({map:await tex(u,1,w),bumpMap:await tex(u,0,w),bumpScale:w?5:1.5,metalness:.82,roughness:.36,color:'#ffe9c4',side:T.DoubleSide});
+const pts=[];for(let y=D.h-1;y>=0;y-=2)pts.push(new T.Vector2(Math.max(D.r[y],.01)*K,(D.h-y)*K));
+const lg=new T.LatheGeometry(pts,220),uv=lg.attributes.uv,po=lg.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i),po.getY(i)/K/D.h);
+const body=new T.Mesh(lg,await M(D.skin,1));o.add(body);
+const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(D.P.map(v=>v*K),3));pg.setAttribute('uv',new T.Float32BufferAttribute(D.U,2));pg.setIndex(D.F);pg.computeVertexNormals();o.add(new T.Mesh(pg,await M(D.side,0)));
+o.traverse(x=>{x.castShadow=x.receiveShadow=true});
+const fl=new T.Mesh(new T.CircleGeometry(40,64),new T.MeshStandardMaterial({color:'#24100a',roughness:.5}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);
+const l=new T.SpotLight('#ffd6a0',260,0,.5,.8);l.position.set(-5,7,4.5);l.target.position.set(0,1.4,0);l.castShadow=true;l.shadow.mapSize.set(2048,2048);l.shadow.bias=-.0004;l.shadow.normalBias=.02;l.shadow.radius=6;s.add(l,l.target);
+const b=new T.SpotLight('#ff9a5a',240,0,.6,1);b.position.set(5,4,-5);b.target.position.set(0,1.4,0);s.add(b,b.target);
+const k=new T.PerspectiveCamera(26,1080/1920,.1,60);
+window.draw=t=>{o.rotation.y=-.35+t*Math.PI*2;k.position.set(0,2.6,13.5);k.lookAt(0,1.5,0);g.render(s,k)};draw(0);window.done=1;
+</script>

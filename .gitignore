@@ -1,0 +1,30 @@
+# the owner's words, numbers and keys
+data/
+*.env
+*.db
+*.db-*
+*.pem
+*.key
+.claude/settings.local.json
+# trial works, and everything that is not code or instructions
+samples/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.ogg
+*.ttf
+*.otf
+*.woff2
+*.onnx
+*.bin
+# made by the machine
+__pycache__/
+node_modules/
+env/

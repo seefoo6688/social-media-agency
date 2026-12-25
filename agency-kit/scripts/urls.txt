@@ -1,0 +1,5 @@
+whisper-blas-bin-x64.zip ggml-org/whisper.cpp
+BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx ZhengPeng7/BiRefNet
+realesrgan-ncnn-vulkan-20220424-windows.zip xinntao/Real-ESRGAN
+deep-filter-0.5.6-x86_64-pc-windows-msvc.exe Rikorose/DeepFilterNet
+scrcpy-win64-v5.2.zip Genymobile/scrcpy

@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf-8><body><script src=w.js></script><script>
+(async()=>{await font('Alex','alexandria/'+('Alexandria[wght].ttf'));
+const cx=540,cy=1040,RR=372;const river=y=>846+176*Math.exp(-Math.pow((y-1040)/470,2))+34*Math.sin(y*.0061+.4)+16*Math.sin(y*.017);
+const im=c.createImageData(W,H),p=im.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const n=fbm(x*.0042,y*.0042,6),m=fbm(x*.02+40,y*.02,4),d=x-river(y)-14*(fbm(3,y*.02)-.5),wd=44+22*fbm(9,y*.006),v=1-ss(wd-9,wd+9,Math.abs(d));let l=7+22*n*n+9*(m-.5);const veg=Math.exp(-Math.pow(Math.abs(d)/170,1.4));let r=l*1.05+3,g=l*1.02+4+veg*5,b=l*1.35+9;r=lerp(r,4,v);g=lerp(g,9+4*m,v);b=lerp(b,22+9*m,v);const i=(y*W+x)*4;p[i]=r;p[i+1]=g;p[i+2]=b;p[i+3]=255}c.putImageData(im,0,0);
+c.globalCompositeOperation='lighter';const dot=(x,y,s,a,w=0)=>{const q=w?'255,238,205':R()<.8?'255,176,84':'255,206,140';c.fillStyle=`rgba(${q},${a})`;c.fillRect(x-s/2,y-s/2,s,s)};
+glow(cx,cy,620,'255,140,50',.30);glow(cx,cy,300,'255,170,80',.22);
+const P=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)],G=[.785,2.356,3.927,5.498];
+// walls: three rings of torches
+for(const[r,w,a]of[[RR,5,1],[RR-26,3,.75],[RR*.62,4,.95],[RR*.60-8,2,.5]])for(let i=0;i<r*7;i++){const t=R()*TAU,g=Math.min(...G.map(q=>Math.abs(q-t)));if(g<.022)continue;const q=P(r+rnd(-w,w)*.5,t);dot(q[0],q[1],rnd(1,2.6),a*rnd(.35,1))}
+for(const r of[RR,RR*.62])for(let i=0;i<112;i++){const t=i/112*TAU,q=P(r,t);dot(q[0],q[1],3.6,.95,1);if(i%4===0)glow(q[0],q[1],17,'255,190,110',.55)}
+// the living ring: narrow streets between the walls, houses beside them
+for(let s=0;s<92;s++){const t=s/92*TAU;for(let k=0;k<330;k++){const r=lerp(RR*.655,RR*.90,R()),j=(R()<.5?1:-1)*rnd(.004,.029),q=P(r,t+j);dot(q[0],q[1],rnd(.9,2),rnd(.12,.75))}}
+for(const f of[.72,.80,.865])for(let i=0;i<900;i++){const q=P(RR*f+rnd(-1.4,1.4),R()*TAU);dot(q[0],q[1],1.6,.55)}
+// four roads from the gates into the dark
+for(const g of G){for(const o of[-1,1])for(let r=RR*.16;r<RR*1.06;r+=2.1){const q=P(r,g+o*7/r);dot(q[0]+rnd(-1,1),q[1]+rnd(-1,1),2,rnd(.5,1),1)}for(let r=RR*1.05;r<1300;r+=rnd(2,5)){const w=g+.16*Math.sin(r*.004+g*3)*(r-RR)/500,q=P(r,w);dot(q[0]+rnd(-2,2),q[1]+rnd(-2,2),1.7,.75*Math.exp(-(r-RR)/420))}const q=P(RR,g);glow(q[0],q[1],54,'255,214,150',.9);const z=P(RR*.62,g);glow(z[0],z[1],34,'255,214,150',.7)}
+// the palace alone in the middle, with emptiness around it
+for(let i=0;i<1500;i++){const x=rnd(-34,34),y=rnd(-34,34);if(Math.max(Math.abs(x),Math.abs(y))>rnd(15,34))continue;dot(cx+x,cy+y,rnd(1,2.6),rnd(.4,1),1)}glow(cx,cy,120,'255,224,170',.8);glow(cx,cy,30,'255,250,235',1);
+// suburbs and villages along the river
+for(let v=0;v<64;v++){const y=rnd(520,1900),sd=R()<.6?-1:1,x=river(y)+sd*rnd(70,240),n=rnd(20,150),s=rnd(6,26);if(Math.hypot(x-cx,y-cy)<RR+30)continue;for(let i=0;i<n;i++){const a=R()*TAU,r=s*Math.sqrt(-Math.log(1-R()*.98));dot(x+Math.cos(a)*r,y+Math.sin(a)*r*.8,rnd(.9,2),rnd(.2,.8))}glow(x,y,s*2.6,'255,160,70',.20)}
+for(let i=0;i<500;i++)dot(rnd(0,W),rnd(0,H),1.3,rnd(.08,.4));
+// boats and light on the water
+for(let i=0;i<900;i++){const y=rnd(500,1900),x=river(y)+rnd(-44,44);dot(x,y,rnd(1,1.8),rnd(.05,.32))}
+c.globalCompositeOperation='source-over';
+// thin cloud
+const k=off(270,480),kx=k.getContext('2d'),ki=kx.createImageData(270,480);for(let y=0;y<480;y++)for(let x=0;x<270;x++){const v=fbm(x*.012+y*.006+5,y*.021-x*.004,6),a=ss(.56,.80,v)*(1-Math.exp(-Math.pow(Math.hypot(x-135,y-260)/118,4)));const i=(y*270+x)*4;ki.data[i]=150;ki.data[i+1]=166;ki.data[i+2]=205;ki.data[i+3]=a*92}kx.putImageData(ki,0,0);c.imageSmoothingQuality='high';c.drawImage(k,0,0,W,H);
+const g=c.createLinearGradient(0,0,0,620);g.addColorStop(0,'rgba(3,5,14,.86)');g.addColorStop(1,'rgba(3,5,14,0)');c.fillStyle=g;c.fillRect(0,0,W,620);
+T('لو صوّرها قمر صناعي',990,252,'300 62px Alex','#e9ecf5','right');T('سنة 762',990,412,'700 142px Alex','#ffffff','right');
+grain(9);done()})()</script>

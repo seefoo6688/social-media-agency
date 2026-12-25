@@ -1,0 +1,151 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:R;src:url(f/Rakkas-Regular.ttf)}*{margin:0}body{width:1080px;height:1350px;overflow:hidden;background:#000}</style><canvas id=c width=1080 height=1350></canvas>
+<script>
+// A jointed clay man fishing in his tea. Everything is simulated 240 times a second; targets are acted by hand, springs give weight.
+const W=1080,H=1350,K=W/1122,DT=1/240,SUB=4,out=document.querySelector('#c').getContext('2d');
+const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c.getContext('2d')},F=mk(),B=mk(),I={};
+const load=(k,u)=>new Promise(r=>{const i=new Image;i.onload=()=>{I[k]=i;r()};i.src=u});
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sm=v=>{v=cl(v);return v*v*v*(v*(6*v-15)+10)},sin=Math.sin,PI=Math.PI;
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const key=(t,k)=>{if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<k[i][0]){const[a,u]=k[i-1],[b,v]=k[i];return u+(v-u)*sm((t-a)/(b-a))}return k[k.length-1][1]};
+const noise=(t,s)=>sin(t*1.31+s)*.5+sin(t*2.17+s*2.3)*.3+sin(t*3.73+s*4.1)*.2;
+// ---- acting. degrees. positive lifts what points left
+const T={tug:4.05,yank:5.35,end:10};
+const POSE={
+ torso:[[0,0],[2.75,0],[3.35,-9],[4.0,-10],[4.12,-17],[4.5,7],[5.0,9],[5.24,-6],[5.6,14],[6.1,9],[6.6,5],[10,4]],
+ head:[[0,-3],[2.7,-4],[2.95,2],[3.4,-9],[4.0,-10],[4.15,5],[5.1,4],[5.25,-5],[5.5,9],[6.1,13],[7.2,8],[8.2,3],[10,4]],
+ arm:[[0,0],[2.75,0],[3.3,3],[4.05,2],[4.17,-7],[4.55,5],[5.05,7],[5.27,-9],[5.85,30],[6.5,20],[7.4,14],[10,13]],
+ fore:[[0,0],[4.05,0],[4.2,-4],[4.6,7],[5.27,-6],[5.9,13],[6.6,7],[10,5]],
+ free:[[0,0],[3.0,0],[3.4,5],[4.05,4],[4.25,-38],[4.7,-22],[5.2,-14],[5.5,-50],[6.0,-150],[6.5,-142],[7.5,-138],[8.7,-22],[9.3,0],[10,0]],
+ ffree:[[0,0],[4.05,0],[4.3,-14],[5.2,-4],[5.9,-24],[7.4,-20],[8.6,0],[10,0]],
+ hop:[[0,0],[4.05,0],[4.15,3],[4.4,0],[5.3,2],[5.5,-11],[5.75,0],[10,0]]};
+const RATE={torso:[13,.55],head:[17,.42],arm:[16,.55],fore:[20,.45],free:[13,.42],ffree:[17,.36],hop:[26,.5],legA:[6.2,.13],legB:[5.7,.13],flex:[34,.24]};
+const J={};for(const k in RATE)J[k]={x:POSE[k]?POSE[k][0][1]:0,v:0};
+const spring=(k,target,push=0)=>{const[w,z]=RATE[k],s=J[k];s.v+=((target-s.x)*w*w-2*z*w*s.v+push)*DT;s.x+=s.v*DT};
+// ---- body: pivots are pixels of parts.png
+const P=.45,ROOT=[930,470],D=PI/180;
+const jt=(m,q,a,p)=>m.translate(q[0],q[1]).rotate(a).translate(-p[0],-p[1]);
+let M={},tip=[0,0];
+function solve(t){
+ const br=sin(t*1.75);
+ let r=new DOMMatrix().translate(ROOT[0],ROOT[1]+J.hop.x).scale(P).translate(-1185,-530);
+ M.hips=r;M.legA=jt(r,[1020,694],J.legA.x,[1462,560]);M.legB=jt(r,[1152,706],J.legB.x,[1668,560]);
+ M.torso=jt(r,[1190,584],J.torso.x,[200,796]).translate(200,796).scale(1.1+.006*br,1+.014*br).translate(-200,-796);
+ M.head=jt(M.torso,[194,534],J.head.x,[277,392]).translate(277,392).scale(1/1.1,1).scale(1.06).translate(-277,-392);
+ M.arm=jt(M.torso,[112,566],J.arm.x+br*.8,[628,535]);M.fore=jt(M.arm,[556,640],J.fore.x,[556,640]);
+ M.free=jt(M.torso,[298,574],J.free.x+br*.5,[830,532]);M.ffree=jt(M.free,[838,660],J.ffree.x,[838,660]);
+ M.rod=M.fore.translate(436,640).rotate(29+J.flex.x).scale(.395);   // rod in its own pixels, held near its end
+ const p=M.rod.transformPoint({x:-930,y:0});tip=[p.x,p.y];
+}
+// ---- thread and fish: one chain of points
+const NR=22,NF=9,FL=138,C=[],TEA={x:662,y:677,rx:211,ry:36};let L=338,hooked=true,flapE=0;
+const HOOK=[640,690];
+function initChain(){for(let i=0;i<NR+NF;i++){const u=Math.min(1,i/(NR-1)),x=tip[0]+(HOOK[0]-tip[0])*u,y=tip[1]+(HOOK[1]-tip[1])*u+(i>=NR?(i-NR+1)*FL/NF:0);C.push({x,y,px:x,py:y,w:i<NR?1:.16})}}
+function chain(t){
+ const seg=L/(NR-1),fs=FL/NF,g=1150;
+ for(let i=1;i<C.length;i++){const p=C[i],wet=p.y>TEA.y+6&&t<5.6,d=wet?.965:(i<NR?.996:.9958);
+  let vx=(p.x-p.px)*d,vy=(p.y-p.py)*d;p.px=p.x;p.py=p.y;if(!hooked){const s=Math.hypot(vx,vy),m=2.5;if(s>m){const q=(m+(s-m)*.12)/s;vx*=q;vy*=q}}
+  p.x+=vx+noise(t*.9,i*.05)*(i<NR?7:0)*DT*DT*(t<5.4?6:1);p.y+=vy+(wet?90:g)*DT*DT}
+ if(hooked){ // the fish below decides where the thread enters
+  const n=NIB(t),h=C[NR-1];h.x=h.px=HOOK[0]+n[0];h.y=h.py=HOOK[1]+n[1];
+  for(let i=NR;i<C.length;i++){const p=C[i];p.x=p.px=h.x+(i-NR+1)*2;p.y=p.py=h.y+(i-NR+1)*fs}}
+ const pin=NR-1;
+ // muscle: the body wants to be a wave
+ if(!hooked&&flapE>.02){const m=flapE*26;for(let i=NR+1;i<C.length;i++){const a=C[i-1],p=C[i],b=C[Math.min(i+1,C.length-1)],q=sin(t*31-(i-NR)*.75)*m*((i-NR)/NF)**1.3;const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1;const fx=-dy/l*q,fy=dx/l*q;p.x+=fx*DT*1.1;p.y+=fy*DT*1.1;a.x-=fx*DT*.55;a.y-=fy*DT*.55}}
+ for(let k=0;k<26;k++){
+  C[0].x=tip[0];C[0].y=tip[1];
+  for(let i=0;i<C.length-1;i++){const a=C[i],b=C[i+1],r=i<NR-1?seg:fs;let dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1;
+   if(i<NR-1&&l<r)continue; // thread pulls, never pushes
+   const wa=i==0||(hooked&&i==pin)?0:a.w,wb=hooked&&i+1>=pin?0:b.w,s=wa+wb;if(!s)continue;const e=(l-r)/l/s;a.x+=dx*e*wa;a.y+=dy*e*wa;b.x-=dx*e*wb;b.y-=dy*e*wb}
+  if(!hooked)for(let i=NR-1;i<C.length-2;i++){const a=C[i],m=C[i+1],b=C[i+2],ex=(a.x+b.x)/2-m.x,ey=(a.y+b.y)/2-m.y,s=.16;m.x+=ex*s;m.y+=ey*s;a.x-=ex*s*.5;a.y-=ey*s*.5;b.x-=ex*s*.5;b.y-=ey*s*.5}
+ }
+}
+const bump=(t,a,w)=>{const u=(t-a)/w;return u<0||u>1?0:sin(u*PI)**2};
+function NIB(t){const n=bump(t,2.2,.26)*9+bump(t,2.58,.32)*13+bump(t,3.45,.3)*8,f=t>T.tug?sm((t-T.tug)/.14)*(1-.35*sm((t-4.5)/.5)):0;
+ return[noise(t,1)*5+f*(sin(t*9.3)*34+sin(t*14.1)*12),n+f*(16+sin(t*17)*7)]}
+// ---- tea: a wave field on a round pool seen flat
+const N=132,h1=new Float32Array(N*N),h2=new Float32Array(N*N);let hA=h1,hB=h2;const inside=new Uint8Array(N*N);
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x+.5)/N*2-1,v=(y+.5)/N*2-1;inside[y*N+x]=u*u+v*v<.985?1:0}
+function poke(X,Y,r,a){const cx=((X-TEA.x)/TEA.rx+1)/2*N,cy=((Y-TEA.y)/TEA.ry+1)/2*N;for(let y=Math.max(1,cy-r*3|0);y<Math.min(N-1,cy+r*3);y++)for(let x=Math.max(1,cx-r*3|0);x<Math.min(N-1,cx+r*3);x++)if(inside[y*N+x]){const d=((x-cx)**2+(y-cy)**2)/(r*r);hA[y*N+x]+=a*(1-d)*Math.exp(-d)}}
+function wave(){for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(!inside[i])continue;const c=hA[i],s=k=>inside[k]?hA[k]:c;hB[i]=(2*c-hB[i]+.115*(s(i-1)+s(i+1)+s(i-N)+s(i+N)-4*c)-c)*.9975+c}[hA,hB]=[hB,hA];for(let i=0;i<N*N;i++)hA[i]*=.9985}
+const wc=document.createElement('canvas');wc.width=wc.height=N;const wx=wc.getContext('2d'),wd=wx.createImageData(N,N);
+function drawTea(x){for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i,o=k*4;if(!inside[k]||!inside[k+1]||!inside[k-1]||!inside[k+N]||!inside[k-N]){wd.data[o+3]=0;continue}
+  const s=(hA[k-1]-hA[k+1])*.8+(hA[k+N]-hA[k-N])*1.25,u=i/N*2-1,v=j/N*2-1,e=cl((1-(u*u+v*v))*7);
+  if(s>0){wd.data[o]=255;wd.data[o+1]=176;wd.data[o+2]=118;wd.data[o+3]=(1-Math.exp(-(s*s*.9+s*.42)))*.62*255*e}else{wd.data[o]=18;wd.data[o+1]=2;wd.data[o+2]=0;wd.data[o+3]=(1-Math.exp(s*.55))*.5*255*e}}
+ wx.putImageData(wd,0,0);x.imageSmoothingQuality='high';x.drawImage(wc,TEA.x-TEA.rx,TEA.y-TEA.ry,TEA.rx*2,TEA.ry*2)}
+// ---- drops
+const drops=[];function splash(X,Y,n,pw,sp=1){for(let i=0;i<n;i++){const a=rnd()*2*PI,q=rnd();drops.push({x:X+Math.cos(a)*14*sp,y:Y+sin(a)*3,gy:Y+sin(a)*TEA.ry*.55*rnd(),vx:Math.cos(a)*pw*(.12+.3*q)*sp,vy:-pw*(.45+.75*rnd()**1.4),r:1.4+4.6*rnd()**2})}}
+function stepDrops(){for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.vy+=1150*DT;d.vx*=.9992;d.x+=d.vx*DT;d.y+=d.vy*DT;
+  if(d.vy>0&&d.y>d.gy){const u=(d.x-TEA.x)/TEA.rx,v=(d.gy-TEA.y)/TEA.ry;if(u*u+v*v<.94){poke(d.x,d.gy,2.2+d.r*.35,-.10*d.r);log(d)}drops.splice(i,1)}}}
+const CUES=[];const log=d=>{if(d.r>2.6)CUES.push(['drop',+now.toFixed(3),+d.r.toFixed(1)])};
+function drawDrops(x){for(const d of drops){const v=Math.hypot(d.vx,d.vy),a=Math.atan2(d.vy,d.vx),st=1+Math.min(.9,v/900);x.save();x.translate(d.x,d.y);x.rotate(a);x.fillStyle='rgba(120,22,8,.92)';x.beginPath();x.ellipse(0,0,d.r*st,d.r/Math.sqrt(st),0,0,7);x.fill();x.rotate(-a);x.fillStyle='rgba(255,205,160,.9)';x.beginPath();x.arc(-d.r*.3,-d.r*.35,d.r*.28,0,7);x.fill();x.restore()}}
+// ---- steam
+const puffs=[];for(let i=0;i<46;i++)puffs.push({o:i/46,x:(rnd()-.5)*300,s:rnd()*9});
+function drawSteam(x,t){x.save();x.globalCompositeOperation='screen';for(const p of puffs){const u=(t*.13+p.o)%1,y=628-u*330,X=TEA.x-30+p.x*(1-.45*u)+sin(u*5+p.s+t*.35)*34*u+sin(u*11+p.s*2-t*.5)*13*u,r=26+u*62,a=.05*sin(PI*Math.pow(u,.7));const g=x.createRadialGradient(X,y,0,X,y,r);g.addColorStop(0,`rgba(255,236,218,${a})`);g.addColorStop(1,'rgba(255,236,218,0)');x.fillStyle=g;x.fillRect(X-r,y-r,2*r,2*r)}x.restore()}
+// ---- faces: a blink hides every change of eyes
+const FACE=[[0,0],[2.72,1],[3.7,0],[3.79,1],[4.08,2],[5.62,3]];
+function face(t){let i=0;while(i<FACE.length-1&&t>=FACE[i+1][0])i++;const u=i?cl((t-FACE[i][0])/.085):1;return[FACE[i][1],i?FACE[i-1][1]:0,u]}
+// ---- one step of the world
+let now=0,launched=false,wasIn=true;
+function step(){const t=now,struggle=t>T.tug&&t<T.yank?1:0,laugh=t>5.8?Math.exp(-(t-5.8)*.42)*bump01(t):0;
+ const kick=struggle*(sin(t*21)*3),lb=laugh*sin((t-5.8)*2*PI*4.3);
+ const tv=J.torso.v;
+ spring('torso',key(t,POSE.torso)+noise(t,3)*.7+struggle*sin(t*17)*2.2+lb*1.3);
+ spring('head',key(t,POSE.head)-J.torso.x*.35+noise(t*.8,9)*1.6+lb*2.6);
+ spring('arm',key(t,POSE.arm)+noise(t,5)*.9+struggle*sin(t*17+.6)*4+lb*1);
+ spring('fore',key(t,POSE.fore)+struggle*sin(t*17+1.1)*3);
+ spring('free',key(t,POSE.free)+struggle*sin(t*13)*7+lb*5);spring('ffree',key(t,POSE.ffree)+struggle*sin(t*13+1)*8+lb*7);
+ spring('hop',key(t,POSE.hop)+lb*1.1);
+ const acc=(J.torso.v-tv)/DT;
+ spring('legA',sin(t*1.9)*3.2+struggle*sin(t*12)*11+laugh*sin(t*9.5)*12,-acc*.10);
+ spring('legB',sin(t*1.7+1.6)*3.2+struggle*sin(t*12+2.4)*11+laugh*sin(t*9.5+2.6)*12,-acc*.10);
+ const pull=hooked?NIB(t)[1]:0;spring('flex',-pull*.22-(struggle?3:0)+(hooked?0:-2.5),hooked?0:-(C[NR].y-C[NR].py)/DT*.3);
+ solve(t);if(!C.length)initChain();
+ L=t<T.yank?Math.hypot(tip[0]-C[NR-1].x,tip[1]-C[NR-1].y)+(struggle?.2:2.5):key(t,[[T.yank,L0(t)],[T.yank+1.2,172],[10,172]]);
+ if(!launched&&t>=T.yank+.05){launched=true;hooked=false;flapE=1;for(let i=NR-1;i<C.length;i++){C[i].px=C[i].x-(-.12);C[i].py=C[i].y+.9*(1-.25*(i-NR+1)/NF)}CUES.push(['launch',t])}
+ if(!hooked)flapE=Math.max(.10*(1+sin(t*2.1))*(bump(t,7.5,.8)+bump(t,8.7,.7))*5,Math.exp(-(t-T.yank)*.85));
+ chain(t);
+ // causes on the water
+ const e=C[NR-1];
+ if(hooked){for(const[a,s]of[[2.2,.5],[2.58,.8],[3.45,.5]])if(Math.abs(t-a-.1)<DT/2){poke(e.x,TEA.y+6,4,-s*1.5);CUES.push(['nibble',t])}
+  if(struggle&&((t*240|0)%17==0)){poke(e.x,TEA.y+6,4.5,-.75);if(rnd()<.55)splash(e.x,TEA.y+6,3,150)}
+  if(Math.abs(t-T.tug-.04)<DT/2){poke(e.x,TEA.y+6,7,-2.2);splash(e.x,TEA.y+6,16,250);CUES.push(['tug',t])}}
+ else{const tail=C[C.length-1];if(wasIn&&tail.y<TEA.y){wasIn=false;poke(tail.x,TEA.y+5,9,-3.2);splash(tail.x,TEA.y+5,70,470,1.6);CUES.push(['out',t])}
+  if(wasIn&&(t*240|0)%4==0){poke(e.x,TEA.y+5,8,-1.0);splash(e.x,TEA.y+5,5,380,1.4)}
+  if(!wasIn&&rnd()<DT*13*Math.exp(-(t-5.6)*.6)){drops.push({x:tail.x,y:tail.y,gy:TEA.y+(rnd()-.4)*20,vx:(tail.x-tail.px)/DT*.5,vy:(tail.y-tail.py)/DT*.4,r:1.8+rnd()*2.4})}}
+ stepDrops();wave();now+=DT}
+let l0=0;const L0=t=>l0||(l0=L),bump01=t=>cl((t-5.8)/.25);
+// ---- picture
+const put=(x,m)=>{const v=new DOMMatrix([K,0,0,K,0,0]).multiply(CAM).multiply(m);x.setTransform(v)};let CAM=new DOMMatrix();
+function part(x,m,r,{sh=0,clip}={}){put(x,m);x.save();if(clip){x.beginPath();clip.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.clip()}
+ if(sh){x.save();x.globalCompositeOperation='source-atop';x.globalAlpha=sh;x.drawImage(I.shade,r[0],r[1],r[2],r[3],r[0]+9,r[1]+15,r[2],r[3]);x.restore()}
+ x.drawImage(I.parts,...r,...r);x.restore()}
+const FA=[[380,560],[520,560],[566,600],[574,664],[540,700],[380,712]],UA=[[528,480],[680,480],[680,700],[500,700],[518,672],[534,640],[508,590]],FB=[[670,900],[670,700],[786,632],[880,690],[880,760],[780,900]];
+function man(x,t){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);
+ put(x,M.rod);x.drawImage(I.fish,255,760,1030,125,-935,-63,1030,125);
+ part(x,M.fore,[378,480,300,225],{clip:FA});part(x,M.arm,[378,480,300,225],{clip:UA,sh:.25});
+ part(x,M.legB,[1566,480,185,350]);part(x,M.legA,[1356,480,190,350]);part(x,M.hips,[938,508,390,300],{sh:.4});
+ part(x,M.torso,[22,458,345,376],{sh:.4});
+ const[a,b,u]=face(t),hd=(i,al)=>{x.globalAlpha=al;const o=406.7*i;put(x,M.head);if(al==1){x.save();x.globalCompositeOperation='source-atop';x.globalAlpha=.42;x.drawImage(I.shade,112+o,26,312,380,112+8,26+20,312,380);x.restore()}x.drawImage(I.parts,112+o,26,312,380,112,26,312,380);x.globalAlpha=1};
+ if(u<1)hd(b,1);hd(a,u<1?u*.999:1);
+ part(x,M.torso,[22,458,345,376],{clip:[[126,488],[141,508],[163,536],[205,520],[249,489],[262,500],[250,610],[130,610]]});
+ part(x,M.ffree,[680,480,232,335],{clip:FB,sh:.35});part(x,M.free,[680,480,232,335],{clip:[[770,480],[912,480],[912,712],[862,704],[784,640],[770,600]],sh:.3})}
+function drawFish(x){const f=C.slice(NR-1),n=f.length-1,S=24,at=u=>{const q=u*n,i=Math.min(n-1,q|0),k=q-i,g=j=>f[cl(j,0,n)],a=g(i-1),b=g(i),c=g(i+1),d=g(i+2),h=(p)=>.5*(2*b[p]+(c[p]-a[p])*k+(2*a[p]-5*b[p]+4*c[p]-d[p])*k*k+(3*b[p]-a[p]-3*c[p]+d[p])*k*k*k);return[h('x'),h('y')]};
+ const X0=418,LEN=700,s=FL/LEN;for(let i=0;i<S;i++){const p=at(i/S),q=at((i+1)/S),a=Math.atan2(q[1]-p[1],q[0]-p[0]),l=Math.hypot(q[0]-p[0],q[1]-p[1]);put(x,new DOMMatrix().translate(p[0],p[1]).rotate(a/D).scale(l/(LEN/S),s));x.drawImage(I.fish,X0+i*LEN/S,150,LEN/S+3,300,0,-(358-150),LEN/S+3,300)}}
+function thread(x){put(x,new DOMMatrix());x.lineCap=x.lineJoin='round';for(const[c,w,o]of[['rgba(30,14,6,.35)',3.4,1.2],['#efe3cd',2.3,0]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(C[0].x+o,C[0].y+o);for(let i=1;i<NR-1;i++)x.quadraticCurveTo(C[i].x+o,C[i].y+o,(C[i].x+C[i+1].x)/2+o,(C[i].y+C[i+1].y)/2+o);x.lineTo(C[NR-1].x+o,C[NR-1].y+o);x.stroke()}}
+let rim;function makeRim(){rim=document.createElement('canvas');rim.width=1122;rim.height=1402;const x=rim.getContext('2d');x.lineWidth=17;x.beginPath();x.ellipse(655,553,253,48,0,.02,PI-.02);x.stroke();x.globalCompositeOperation='source-in';x.drawImage(I.plate,0,0,1122,1402)}
+function frame(x,t){const z=1+.035*sm(t/10)+.02*sm((t-5.2)/.7),sx=noise(t*9,2)*1.6*Math.exp(-Math.abs(t-5.5)*3)*(t>5.3);CAM=new DOMMatrix().translate(600,560).scale(z).translate(-600+sx,-560);
+ man(B,t);put(x,new DOMMatrix());x.drawImage(I.plate,0,0,1122,1402);drawTea(x);
+ x.save();if(hooked||wasIn){x.beginPath();x.rect(0,0,1122,TEA.y+5);x.arc(0,0,0,0,0);x.clip()}if(!hooked)drawFish(x);thread(x);x.restore();
+ put(x,new DOMMatrix());drawDrops(x);x.drawImage(rim,0,0);drawSteam(x,t);
+ x.save();x.drawImage(I.under,784+J.torso.x*.4,550);x.restore();
+ x.setTransform(1,0,0,1,0,0);x.drawImage(B.canvas,0,0);
+ // words rise with weight, one after the other
+ [['صيد',232,6.75],['راحتك',424,6.93]].forEach(([w,y,t0])=>{const u=t-t0;if(u<0)return;const e=Math.exp(-7*u),q=e*Math.cos(9*u);x.setTransform(1,0,0,1,0,0);x.globalAlpha=cl(u/.22);x.direction='rtl';x.textAlign='right';x.fillStyle='#f6e6c8';x.font='186px R';x.fillText(w,430,y+q*64);x.globalAlpha=1})}
+window.skip=()=>{for(let s=0;s<SUB*2;s++)step()};
+window.next=()=>{for(let s=0;s<4;s++)step();for(let s=0;s<SUB;s++){step();{F.setTransform(1,0,0,1,0,0);frame(F,now);out.globalAlpha=1/(s+1);out.drawImage(F.canvas,0,0)}}out.globalAlpha=1;return now};
+window.info=()=>({tip,cues:CUES,fish:C.length?[C[NR].x,C[NR].y,C[C.length-1].x,C[C.length-1].y]:0});
+(async()=>{await document.fonts.load('186px R','صيد راحتك');await Promise.all([load('plate','plate.png'),load('parts','parts.png'),load('fish','fish.png')]);makeRim();
+ const blur=(w,h,b,d)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.filter=b;d(x);return c};
+ I.shade=blur(1774,887,'brightness(0) blur(14px)',x=>x.drawImage(I.parts,0,0));I.under=blur(200,80,'blur(8px)',x=>{x.fillStyle='rgba(16,5,2,.42)';x.beginPath();x.ellipse(100,40,78,13,-.05,0,7);x.fill()});
+ solve(0);window.done=1})();
+</script>

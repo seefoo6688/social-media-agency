@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "python", "args": ["${CLAUDE_PROJECT_DIR}/tools/guard.py"], "timeout": 15 }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Read|Write|Edit|NotebookEdit|Glob|Grep|Bash|PowerShell|Agent|Task|mcp__.*([Aa]ds|[Mm]eta|[Ff]acebook).*", "hooks": [{ "type": "command", "command": "python", "args": ["${CLAUDE_PROJECT_DIR}/tools/guard.py"], "timeout": 15 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "AskUserQuestion", "hooks": [{ "type": "command", "command": "python", "args": ["${CLAUDE_PROJECT_DIR}/tools/guard.py"], "timeout": 15 }] }
+    ]
+  }
+}
